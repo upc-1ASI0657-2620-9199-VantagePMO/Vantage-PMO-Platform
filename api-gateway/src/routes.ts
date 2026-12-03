@@ -1,4 +1,4 @@
-export type ServiceName = 'iam' | 'projectTask' | 'resource' | 'notification' | 'document' | 'risk';
+export type ServiceName = 'iam' | 'projectTask' | 'resource' | 'notification' | 'document' | 'risk' | 'reporting';
 
 export interface RouteDefinition {
   /** Path prefix, or a regular expression for nested resources owned by another service. */
@@ -27,6 +27,8 @@ export const ROUTES: RouteDefinition[] = [
   { prefix: '/api/v1/documents', service: 'document', isPublic: false },
   { prefix: '/api/v1/document-requirements', service: 'document', isPublic: false },
   { prefix: '/api/v1/risks', service: 'risk', isPublic: false },
+  { prefix: '/api/v1/dashboard', service: 'reporting', isPublic: false },
+  { prefix: '/api/v1/reports', service: 'reporting', isPublic: false },
 ];
 
 export function resolveRoute(path: string, routes: RouteDefinition[] = ROUTES): RouteDefinition | undefined {

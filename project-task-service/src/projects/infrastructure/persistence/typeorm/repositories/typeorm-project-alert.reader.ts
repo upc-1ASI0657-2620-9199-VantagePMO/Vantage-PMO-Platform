@@ -64,7 +64,7 @@ export class TypeOrmProjectAlertReader extends ProjectAlertReader {
 
   async findAllSnapshots() {
     const rows = await this.dataSource.query(
-      `SELECT id, name, client, owner_id, status, start_date, end_date FROM ${this.t('projects')}`,
+      `SELECT id, name, client, owner_id, status, start_date, end_date, budget, currency FROM ${this.t('projects')}`,
     );
     return rows.map((r: any) => ({
       id: r.id,
@@ -74,6 +74,8 @@ export class TypeOrmProjectAlertReader extends ProjectAlertReader {
       status: r.status,
       startDate: toIsoDate(r.start_date),
       endDate: toIsoDate(r.end_date),
+      budget: Number(r.budget),
+      currency: r.currency,
     }));
   }
 }

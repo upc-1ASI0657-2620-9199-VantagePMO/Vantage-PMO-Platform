@@ -2,6 +2,8 @@ import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/comm
 import { EVENT_BUS, EventPublisher } from '@vantage-pmo/event-bus';
 import { ProjectEvents, ProjectSnapshotPayload } from '../../../domain/model/events/project-events';
 import { ProjectAlertReader } from '../../../domain/repositories/project-alert.reader';
+import { TaskRepository } from '../../../domain/repositories/task.repository';
+import { TaskCommandService } from '../command-services/task-command.service';
 
 /**
  * The free Key Value instance is not persistent. On every start the service republishes a
@@ -14,6 +16,7 @@ export class ProjectSnapshotReplayService implements OnApplicationBootstrap {
 
   constructor(
     private readonly reader: ProjectAlertReader,
+    private readonly tasks: TaskRepository,
     @Inject(EVENT_BUS) private readonly events: EventPublisher,
   ) {}
 
@@ -27,13 +30,16 @@ export class ProjectSnapshotReplayService implements OnApplicationBootstrap {
     for (const p of projects) {
       const payload: ProjectSnapshotPayload = {
         projectId: p.id, name: p.name, client: p.client, ownerId: p.ownerId,
-        status: p.status, startDate: p.startDate, endDate: p.endDate, replay: true,
+        status: p.status, startDate: p.startDate, endDate: p.endDate, budget: p.budget, currency: p.currency, replay: true,
       };
       await this.events.publish(ProjectEvents.PROJECT_UPDATED, payload);
     }
     const milestones = await this.reader.findAllMilestones();
     for (const m of milestones) await this.events.publish(ProjectEvents.MILESTONE_ADDED, { ...m, replay: true });
-    this.logger.log(`Replayed ${projects.length} project snapshot(s) and ${milestones.length} milestone(s)`);
+    // tasks too, so the Reporting read models can be rebuilt
+    const tasks = await this.tasks.findAll();
+    for (const t of tasks) await this.events.publish(ProjectEvents.TASK_CREATED, { ...TaskCommandService.snapshot(t), replay: true });
+    this.logger.log(`Replayed ${projects.length} project snapshot(s), ${milestones.length} milestone(s) and ${tasks.length} task(s)`);
     return projects.length;
   }
 }

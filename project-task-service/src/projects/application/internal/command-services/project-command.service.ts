@@ -86,6 +86,8 @@ export class ProjectCommandService {
       status: project.status,
       startDate: project.startDate,
       endDate: project.endDate,
+      budget: project.budget,
+      currency: project.currency,
     };
   }
 

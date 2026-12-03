@@ -4,7 +4,7 @@ import { DomainError, ResourceNotFoundError } from '../../../../shared/domain/do
 import { Risk } from '../../../domain/model/aggregates/risk';
 import { ChangeRiskStatusCommand, ReassessRiskCommand, RegisterRiskCommand } from '../../../domain/model/commands/risk-commands';
 import { isProjectClosed, ProjectReference } from '../../../domain/model/entities/project-reference';
-import { CriticalRiskPayload, RiskEvents } from '../../../domain/model/events/risk-events';
+import { CriticalRiskPayload, RiskEvents, RiskSnapshotPayload } from '../../../domain/model/events/risk-events';
 import { RiskLevel } from '../../../domain/model/value-objects/risk-score';
 import { ProjectReferenceRepository } from '../../../domain/repositories/project-reference.repository';
 import { RiskRepository } from '../../../domain/repositories/risk.repository';
@@ -26,7 +26,7 @@ export class RiskCommandService {
     if (isProjectClosed(project)) throw new DomainError(`Project '${project.name}' is ${project.status}; new risks cannot be registered.`, 'project-closed');
     const risk = Risk.register({ ...command });
     await this.risks.save(risk);
-    await this.events.publish(RiskEvents.RISK_REGISTERED, { riskId: risk.id, projectId: risk.projectId, title: risk.title, score: risk.score, level: risk.level });
+    await this.events.publish(RiskEvents.RISK_REGISTERED, RiskCommandService.snapshot(risk));
     await this.announceIfCritical(risk, project, RiskLevel.LOW);
     this.logger.log(`Risk ${risk.id} registered in project ${project.id} with score ${risk.score} (${risk.level})`);
     return risk;
@@ -38,6 +38,7 @@ export class RiskCommandService {
     risk.reassess(command.probability, command.impact, command.note ?? null, command.assessedBy);
     await this.risks.save(risk);
     const project = await this.projects.findById(risk.projectId);
+    await this.events.publish(RiskEvents.RISK_UPDATED, RiskCommandService.snapshot(risk));
     if (project) await this.announceIfCritical(risk, project, previous);
     return risk;
   }
@@ -46,7 +47,12 @@ export class RiskCommandService {
     const risk = await this.load(command.riskId);
     risk.changeStatus(command.status, command.mitigationPlan);
     await this.risks.save(risk);
+    await this.events.publish(RiskEvents.RISK_UPDATED, RiskCommandService.snapshot(risk));
     return risk;
+  }
+
+  static snapshot(risk: Risk): RiskSnapshotPayload {
+    return { riskId: risk.id, projectId: risk.projectId, title: risk.title, score: risk.score, level: risk.level, status: risk.status };
   }
 
   /** A risk that becomes critical is announced once per evaluation so its owner is warned. */
