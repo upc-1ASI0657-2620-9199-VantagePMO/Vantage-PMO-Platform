@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-03 — Sprint 4
+
+### Added
+- **Reporting Service** (puerto 3007): read models propios alimentados por eventos (CQRS) y consultas de tablero y reportes.
+  - Semáforo de salud por proyecto según el porcentaje de tareas vencidas: verde < 10 %, ámbar desde 10 %, rojo desde 25 % o fecha de fin vencida con tareas abiertas (US07, US52).
+  - Tareas vencidas o por vencer en los próximos días, ordenadas por fecha y prioridad (US13).
+  - KPIs del portafolio: proyectos por estado y salud, cumplimiento y puntualidad de tareas, riesgos abiertos y críticos, presupuesto en ejecución (US16).
+  - Reporte consolidado del proyecto en JSON (US54) y resumen ejecutivo descargable en PDF con PDFKit (US08).
+  - Desempeño por miembro: tareas asignadas, terminadas, a tiempo y vencidas; solo ADMIN, PMO_LEAD y PROJECT_MANAGER (US18).
+- **Project & Task Service**: eventos `projects.task-created`, `task-completed` y `task-reopened`; presupuesto en los snapshots de proyecto; reenvío de tareas al iniciar.
+- **Risk Service**: evento `risks.risk-updated` al reevaluar o cambiar el estado de un riesgo y reenvío de riesgos abiertos al iniciar.
+- **API Gateway**: rutas `/api/v1/dashboard` y `/api/v1/reports`, circuit breaker y Swagger agregado con siete servicios.
+- Pruebas unitarias, 14 escenarios BDD nuevos y colección Postman del Sprint 4. Datos de demostración con fechas de vencimiento.
+- Docker Compose, CI y Blueprint de Render con la base y el servicio de reporting.
+
 ## [1.2.1] - 2026-11-12
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "risk-service",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Vantage PMO - Risk Management bounded context (risk register, severity and prioritization)",
   "private": true,
   "license": "UNLICENSED",
