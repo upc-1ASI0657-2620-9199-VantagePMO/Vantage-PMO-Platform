@@ -19,6 +19,8 @@ describe('Gateway routing table', () => {
     ['/api/v1/document-requirements/789', 'document', false],
     ['/api/v1/projects/123/risks', 'risk', false],
     ['/api/v1/risks/priority', 'risk', false],
+    ['/api/v1/dashboard/portfolio-health', 'reporting', false],
+    ['/api/v1/reports/projects/123/pdf', 'reporting', false],
   ])('routes %s to %s (public=%s)', (path, service, isPublic) => {
     const route = resolveRoute(path);
     expect(route?.service).toBe(service);
