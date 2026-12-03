@@ -15,6 +15,7 @@ export function docsRouter(config: GatewayConfig): Router {
     notification: { title: 'Notification Service', url: `${config.services.notification}/swagger/json` },
     document: { title: 'Document Service', url: `${config.services.document}/swagger/json` },
     risk: { title: 'Risk Service', url: `${config.services.risk}/swagger/json` },
+    reporting: { title: 'Reporting Service', url: `${config.services.reporting}/swagger/json` },
   };
 
   router.get('/docs/:service.json', async (req, res) => {
