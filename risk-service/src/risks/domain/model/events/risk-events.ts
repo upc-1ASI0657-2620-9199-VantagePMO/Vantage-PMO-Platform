@@ -7,6 +7,7 @@ export const ConsumedEvents = {
 export const RiskEvents = {
   RISK_REGISTERED: 'risks.risk-registered',
   CRITICAL_RISK_IDENTIFIED: 'risks.critical-risk-identified',
+  RISK_UPDATED: 'risks.risk-updated',
 } as const;
 
 export interface CriticalRiskPayload {
@@ -19,4 +20,15 @@ export interface CriticalRiskPayload {
   probability: number;
   impact: number;
   score: number;
+}
+
+/** Current state of a risk shared with the Reporting context (Sprint 4). */
+export interface RiskSnapshotPayload {
+  riskId: string;
+  projectId: string;
+  title: string;
+  score: number;
+  level: string;
+  status: string;
+  replay?: boolean;
 }
