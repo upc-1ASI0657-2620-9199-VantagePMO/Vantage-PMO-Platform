@@ -8,6 +8,9 @@ export const ProjectEvents = {
   PROJECT_STALLED: 'projects.project-stalled',
   MILESTONE_ADDED: 'projects.milestone-added',
   MILESTONE_COMPLETED: 'projects.milestone-completed',
+  TASK_CREATED: 'projects.task-created',
+  TASK_COMPLETED: 'projects.task-completed',
+  TASK_REOPENED: 'projects.task-reopened',
 } as const;
 
 export interface ProjectSnapshotPayload {
@@ -18,6 +21,22 @@ export interface ProjectSnapshotPayload {
   status: string;
   startDate: string;
   endDate: string;
+  budget?: number;
+  currency?: string;
+  replay?: boolean;
+}
+
+/** State of a task shared with the Reporting context (Sprint 4: dashboards and reports). */
+export interface TaskSnapshotPayload {
+  taskId: string;
+  projectId: string;
+  milestoneId: string | null;
+  title: string;
+  status: string;
+  priority: string;
+  assigneeId: string | null;
+  dueDate: string | null;
+  completedAt: string | null;
   replay?: boolean;
 }
 

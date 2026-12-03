@@ -2,12 +2,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import { EVENT_BUS, EventPublisher } from '@vantage-pmo/event-bus';
 import { DomainError, ResourceNotFoundError } from '../../../../shared/domain/domain-error';
 import { Task } from '../../../domain/model/aggregates/task';
+import { TaskStatus } from '../../../domain/model/value-objects/task-status';
 import {
   AssignTaskCommand,
   CreateTaskCommand,
   SetTaskCompletionCommand,
 } from '../../../domain/model/commands/project-commands';
-import { ProjectEvents, TaskAssignedPayload } from '../../../domain/model/events/project-events';
+import { ProjectEvents, TaskAssignedPayload, TaskSnapshotPayload } from '../../../domain/model/events/project-events';
 import { ProjectRepository } from '../../../domain/repositories/project.repository';
 import { TaskRepository } from '../../../domain/repositories/task.repository';
 
@@ -29,6 +30,7 @@ export class TaskCommandService {
     }
     const task = Task.create(command);
     await this.tasks.save(task);
+    await this.events.publish(ProjectEvents.TASK_CREATED, TaskCommandService.snapshot(task));
     return task;
   }
 
@@ -51,10 +53,28 @@ export class TaskCommandService {
 
   async handleSetCompletion(command: SetTaskCompletionCommand): Promise<Task> {
     const task = await this.load(command.taskId);
+    const wasDone = task.status === TaskStatus.DONE;
     if (command.completed) task.markComplete();
     else task.reopen();
     await this.tasks.save(task);
+    // only announce real changes (the checkbox can be clicked twice)
+    if (command.completed && !wasDone) await this.events.publish(ProjectEvents.TASK_COMPLETED, TaskCommandService.snapshot(task));
+    if (!command.completed && wasDone) await this.events.publish(ProjectEvents.TASK_REOPENED, TaskCommandService.snapshot(task));
     return task;
+  }
+
+  static snapshot(task: Task): TaskSnapshotPayload {
+    return {
+      taskId: task.id,
+      projectId: task.projectId,
+      milestoneId: task.milestoneId,
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+      assigneeId: task.assignedTo,
+      dueDate: task.dueDate,
+      completedAt: task.completedAt ? task.completedAt.toISOString() : null,
+    };
   }
 
   private async load(taskId: string): Promise<Task> {

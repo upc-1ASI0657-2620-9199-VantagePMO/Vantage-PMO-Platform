@@ -25,4 +25,9 @@ export class TypeOrmTaskRepository extends TaskRepository {
     const entities = await this.repo.find({ where: { projectId }, order: { createdAt: 'ASC' } });
     return entities.map(TaskMapper.toDomain);
   }
+
+  async findAll(): Promise<Task[]> {
+    const entities = await this.repo.find({ order: { createdAt: 'ASC' } });
+    return entities.map(TaskMapper.toDomain);
+  }
 }
