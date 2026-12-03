@@ -6,26 +6,25 @@ Este repositorio es la refactorización del monolito modular del ciclo anterior
 ([Vantage-PMO-Back-End](https://github.com/BL-Aplicaciones-Web-1ASI0730-2610-12158/Vantage-PMO-Back-End), ASP.NET Core)
 hacia la arquitectura de microservicios diseñada con ADD en el Capítulo IV del informe.
 
-## Arquitectura (Sprint 3)
+## Arquitectura (Sprint 4)
 
 ```
                                    ┌──────────────────────────┐
   Cliente ───────────────────────▶ │       API Gateway        │ :3000  JWT · routing · circuit breaker · Swagger agregado
                                    └────────────┬─────────────┘
-      ┌──────────────┬──────────────┬───────────┴──┬──────────────┬──────────────┐
-      ▼              ▼              ▼              ▼              ▼              ▼
-┌──────────┐  ┌──────────────┐  ┌──────────┐  ┌──────────────┐  ┌──────────┐  ┌──────────┐
-│ IAM      │  │ Project&Task │  │ Resource │  │ Notification │  │ Document │  │ Risk     │
-│ :3001    │  │ :3002        │  │ :3003    │  │ :3004        │  │ :3005    │  │ :3006    │
-└────┬─────┘  └──────┬───────┘  └────┬─────┘  └──────┬───────┘  └────┬─────┘  └────┬─────┘
-     └───────────────┴───────────────┴──────┬────────┴───────────────┴─────────────┘
-                                            ▼
-                      Event broker: Redis Streams (Render Key Value)
-                      un consumer group por servicio · libs/event-bus
+   ┌────────────┬────────────┬─────────────┼─────────────┬────────────┬────────────┐
+   ▼            ▼            ▼             ▼             ▼            ▼            ▼
+┌────────┐ ┌────────────┐ ┌──────────┐ ┌────────────┐ ┌──────────┐ ┌────────┐ ┌───────────┐
+│ IAM    │ │Project&Task│ │ Resource │ │Notification│ │ Document │ │ Risk   │ │ Reporting │
+│ :3001  │ │ :3002      │ │ :3003    │ │ :3004      │ │ :3005    │ │ :3006  │ │ :3007     │
+└───┬────┘ └─────┬──────┘ └────┬─────┘ └─────┬──────┘ └────┬─────┘ └───┬────┘ └─────┬─────┘
+    └────────────┴─────────────┴───────┬─────┴─────────────┴───────────┴────────────┘
+                                       ▼
+                 Event broker: Redis Streams (Render Key Value / contenedor redis)
+                 un consumer group por servicio · libs/event-bus
 
-   PostgreSQL: un esquema privado por servicio (iam, project_task, resource, notification, document, risk)
+   PostgreSQL: un esquema (o base) privado por servicio (iam, project_task, resource, notification, document, risk, reporting)
 ```
-
 | Microservicio | Bounded Context | Endpoints principales |
 |---|---|---|
 | `api-gateway` | — | Punto único de entrada, `/swagger`, `/health` |
@@ -34,6 +33,7 @@ hacia la arquitectura de microservicios diseñada con ADD en el Capítulo IV del
 | `resource-service` | Resource Management | `POST/GET /api/v1/projects/{id}/allocations`, `PATCH/DELETE /api/v1/allocations/{id}`, `GET /api/v1/resources/availability` |
 | `notification-service` | Notification | `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/{id}/read`, `PATCH /api/v1/notifications/read-all` |
 | `document-service` | Document Management | `POST/GET /api/v1/projects/{id}/documents` (multipart), `GET /api/v1/documents/{id}`, `GET /api/v1/documents/{id}/content`, `POST/GET /api/v1/projects/{id}/milestones/{mid}/document-requirements`, `DELETE /api/v1/document-requirements/{id}` |
+| `reporting-service` | Reporting (Dashboard & Report) | `GET /api/v1/dashboard/portfolio-health`, `GET /api/v1/dashboard/critical-tasks`, `GET /api/v1/dashboard/kpis`, `GET /api/v1/reports/projects/{id}`, `GET /api/v1/reports/projects/{id}/pdf`, `GET /api/v1/reports/performance` |
 | `risk-service` | Risk Management | `POST/GET /api/v1/projects/{id}/risks`, `GET /api/v1/risks/priority`, `GET /api/v1/risks/{id}`, `POST /api/v1/risks/{id}/assessments`, `PATCH /api/v1/risks/{id}/status` |
 
 ### Eventos de integración
@@ -50,6 +50,10 @@ hacia la arquitectura de microservicios diseñada con ADD en el Capítulo IV del
 | `documents.requirement-defined` / `requirement-fulfilled` / `requirement-removed` | Document | Project & Task (validación del cierre de hitos, US22) |
 | `documents.document-uploaded` | Document | — (auditoría) |
 | `risks.critical-risk-identified` | Risk | Notification |
+| `projects.task-created` / `task-completed` / `task-reopened` | Project & Task | Reporting (read models) |
+| `risks.risk-registered` / `risk-updated` | Risk | Reporting (read models) |
+
+El Reporting Service aplica CQRS: no consulta las bases de otros servicios, sino que proyecta los eventos de IAM, Project & Task y Risk en tablas de lectura propias (`rm_projects`, `rm_tasks`, `rm_milestones`, `rm_risks`, `rm_members`) y calcula sobre ellas la salud del portafolio, los KPIs y los reportes.
 
 La librería `libs/event-bus` (`@vantage-pmo/event-bus`) define los puertos `EventPublisher`/`EventSubscriber` y dos adaptadores:
 `RedisStreamsEventBus` (XADD, XREADGROUP con consumer groups y XACK; entrega al menos una vez) e `InMemoryEventBus` (pruebas).
@@ -69,7 +73,7 @@ docker compose up --build
 # Swagger: http://localhost:3000/swagger
 ```
 
-Sin Docker (PostgreSQL local con las bases `iam_db`, `project_task_db`, `resource_db`, `notification_db`, `document_db`, `risk_db` y Redis en el puerto 6379):
+Sin Docker (PostgreSQL local con las bases `iam_db`, `project_task_db`, `resource_db`, `notification_db`, `document_db`, `risk_db`, `reporting_db` y Redis en el puerto 6379):
 
 ```bash
 cd libs/event-bus && npm ci && npm run build      # librería compartida, primero
@@ -90,7 +94,7 @@ Todos los servicios deben usar el mismo `JWT_SECRET`.
 |---|---|---|
 | Unitarias (dominio, servicios, gateway) | `*/test/unit`, `libs/event-bus/test` | `npm test` en cada servicio |
 | Aceptación BDD (Gherkin) | `tests/acceptance/features` | `cd tests/acceptance && npm ci && BASE_URL=http://localhost:3000 npm test` |
-| Colecciones Postman | `postman/` | `npx newman run postman/Vantage-PMO-Sprint3.postman_collection.json` (desde la raíz; usa `postman/fixtures`) |
+| Colecciones Postman | `postman/` | `npx newman run postman/Vantage-PMO-Sprint4.postman_collection.json` (desde la raíz; Sprint 3 usa `postman/fixtures`) |
 
 ## Flujo de trabajo (GitFlow)
 
