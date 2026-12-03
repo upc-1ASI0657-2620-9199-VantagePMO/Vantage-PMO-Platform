@@ -120,6 +120,14 @@ describe('Risk Management application layer', () => {
     expect(priority.projects.get('p1')!.name).toBe('ERP Logística');
   });
 
+  it('shares the current state of the risk with the reporting context', async () => {
+    const r = await register('Proveedor RFID', 2, 2);
+    await commands.handleReassess(new ReassessRiskCommand(r.id, 4, 5, 'Empeoró', 'u1'));
+    const updates = bus.published.filter((e) => e.type === 'risks.risk-updated');
+    expect(updates).toHaveLength(1);
+    expect(updates[0].payload).toMatchObject({ riskId: r.id, projectId: 'p1', score: 20, level: 'CRITICAL', status: 'IDENTIFIED' });
+  });
+
   it('rejects risks for closed projects', async () => {
     await bus.publish('projects.project-status-changed', { projectId: 'p1', name: 'ERP Logística', ownerId: 'owner', status: 'COMPLETED' });
     await expect(register('Tarde', 3, 3)).rejects.toThrow('cannot be registered');
