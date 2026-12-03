@@ -31,7 +31,7 @@ export class ReportsController {
   @ApiResponse({ status: 404, description: 'Project not found in the reporting read model' })
   async downloadPdf(@Param('projectId', ParseUUIDPipe) projectId: string, @Query() q: AsOfQueryResource, @Res() res: Response) {
     const { report, pdf } = await this.queries.getProjectReportPdf(projectId, q.asOf ?? IsoDate.today());
-    const file = `reporte-${report.project.name.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()}-${report.asOf}.pdf`;
+    const file = `reporte-${report.project.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').toLowerCase()}-${report.asOf}.pdf`;
     res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${file}"`, 'Content-Length': pdf.length });
     res.end(pdf);
   }
