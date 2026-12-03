@@ -86,6 +86,18 @@ services:
       interval: 5s
       retries: 10
 
+  reporting-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: reporting_db
+      POSTGRES_USER: vantage
+      POSTGRES_PASSWORD: vantage
+    volumes: [reporting-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vantage -d reporting_db"]
+      interval: 5s
+      retries: 10
+
   iam-service:
     build: { context: ., dockerfile: iam-service/Dockerfile }
     environment:
@@ -165,6 +177,19 @@ services:
       risk-db: { condition: service_healthy }
       event-broker: { condition: service_healthy }
 
+  reporting-service:
+    build: { context: ., dockerfile: reporting-service/Dockerfile }
+    environment:
+      <<: *jwt
+      PORT: 3007
+      DATABASE_URL: postgres://vantage:vantage@reporting-db:5432/reporting_db
+      DB_SYNCHRONIZE: "true"
+      REDIS_URL: redis://event-broker:6379
+      SERVICE_NAME: reporting
+    depends_on:
+      reporting-db: { condition: service_healthy }
+      event-broker: { condition: service_healthy }
+
   api-gateway:
     build: ./api-gateway
     ports: ["3000:3000"]
@@ -178,7 +203,8 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:3004
       DOCUMENT_SERVICE_URL: http://document-service:3005
       RISK_SERVICE_URL: http://risk-service:3006
-    depends_on: [iam-service, project-task-service, resource-service, notification-service, document-service, risk-service]
+      REPORTING_SERVICE_URL: http://reporting-service:3007
+    depends_on: [iam-service, project-task-service, resource-service, notification-service, document-service, risk-service, reporting-service]
 
 volumes:
   iam-data:
@@ -187,3 +213,4 @@ volumes:
   notification-data:
   document-data:
   risk-data:
+  reporting-data:
