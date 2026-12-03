@@ -79,7 +79,7 @@ jobs:
           node-version: 22
       - name: Create one database per service
         run: |
-          for db in iam_db project_task_db resource_db notification_db document_db risk_db; do
+          for db in iam_db project_task_db resource_db notification_db document_db risk_db reporting_db; do
             PGPASSWORD=vantage psql -h localhost -U vantage -d vantage -c "CREATE DATABASE $db;"
           done
       - name: Build services
@@ -94,7 +94,7 @@ jobs:
           (cd notification-service && PORT=3004 SERVICE_NAME=notification DATABASE_URL=postgres://vantage:vantage@localhost:5432/notification_db node dist/main.js &)
           (cd document-service && PORT=3005 SERVICE_NAME=document DATABASE_URL=postgres://vantage:vantage@localhost:5432/document_db node dist/main.js &)
           (cd risk-service && PORT=3006 SERVICE_NAME=risk DATABASE_URL=postgres://vantage:vantage@localhost:5432/risk_db node dist/main.js &)
-          (cd api-gateway && PORT=3000 IAM_SERVICE_URL=http://localhost:3001 PROJECT_TASK_SERVICE_URL=http://localhost:3002 RESOURCE_SERVICE_URL=http://localhost:3003 NOTIFICATION_SERVICE_URL=http://localhost:3004 DOCUMENT_SERVICE_URL=http://localhost:3005 RISK_SERVICE_URL=http://localhost:3006 node dist/main.js &)
+          (cd api-gateway && PORT=3000 IAM_SERVICE_URL=http://localhost:3001 PROJECT_TASK_SERVICE_URL=http://localhost:3002 RESOURCE_SERVICE_URL=http://localhost:3003 NOTIFICATION_SERVICE_URL=http://localhost:3004 DOCUMENT_SERVICE_URL=http://localhost:3005 RISK_SERVICE_URL=http://localhost:3006 REPORTING_SERVICE_URL=http://localhost:3007 node dist/main.js &)
           for i in $(seq 1 30); do curl -sf http://localhost:3000/health && break; sleep 2; done
       - name: Run Cucumber
         working-directory: tests/acceptance
