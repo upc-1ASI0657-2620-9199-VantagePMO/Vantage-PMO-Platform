@@ -59,7 +59,7 @@ export class PdfKitReportRenderer extends ReportRenderer {
       this.section(doc, 'Desempeño del equipo');
       if (r.team.length === 0) this.line(doc, 'Aún no hay tareas asignadas.');
       this.table(doc, ['Miembro', 'Asignadas', 'Terminadas', 'A tiempo', 'Vencidas'], [195, 75, 75, 75, 75],
-        r.team.map((m) => [m.fullName, String(m.assignedTasks), `${m.completedTasks} (${m.completionRate}%)`, `${m.onTimeRate}%`, String(m.overdueTasks)]));
+        r.team.map((m) => [m.fullName, String(m.assignedTasks), `${m.completedTasks} (${m.completionRate}%)`, m.completedTasks === 0 ? '-' : `${m.onTimeRate}%`, String(m.overdueTasks)]));
 
       doc.end();
     });
